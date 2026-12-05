@@ -1,28 +1,175 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:seedscan2/pages/Instructions.dart';
+import 'package:seedscan2/pages/aboutApp.dart';
+import 'package:seedscan2/pages/app_descriptions.dart';
+import 'package:seedscan2/pages/calculatorPage.dart';
+import 'package:seedscan2/pages/detectionPages/history_tab.dart';
+import 'package:seedscan2/pages/detectionPages/liveStreamOptions.dart';
+import 'package:seedscan2/pages/faq.dart';
+import 'package:seedscan2/pages/homePage.dart';
+import 'package:seedscan2/pages/homescreen.dart';
+import 'package:seedscan2/pages/tips.dart';
+import 'package:seedscan2/theme/app_theme.dart';
+import 'package:seedscan2/theme/theme_provider.dart';
+
+/// Sizes and text scales used by real phones (small, standard, large) plus
+/// accessibility text settings. The test fails on any RenderFlex/overflow
+/// exception raised while the page is laid out.
+const _sizes = <Size>[
+  Size(320, 640),
+  Size(360, 780),
+  Size(412, 915),
+  Size(780, 360),
+  Size(915, 412),
+];
+const _textScales = <double>[1.0, 1.3, 1.6, 2.0];
+
+Widget _app(Widget page, {double textScale = 1.0}) {
+  return MaterialApp(
+    theme: buildAppTheme(brightness: Brightness.light),
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(textScale)),
+      child: child!,
+    ),
+    // Tab bodies are normally hosted by Homepage's Scaffold; provide the same
+    // Material ancestor so widgets such as TextField can be laid out directly.
+    home: Scaffold(body: page),
+  );
+}
+
+void _configureView(WidgetTester tester, Size size) {
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = size;
+  tester.view.padding = FakeViewPadding.zero;
+  tester.view.viewPadding = FakeViewPadding.zero;
+  tester.view.viewInsets = FakeViewPadding.zero;
+  addTearDown(tester.view.reset);
+}
+
+Future<void> _pumpAndCheck(
+  WidgetTester tester,
+  Widget page, {
+  required String name,
+  double textScale = 1.0,
+  Size size = const Size(412, 915),
+}) async {
+  _configureView(tester, size);
+
+  await tester.pumpWidget(_app(page, textScale: textScale));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+
+  final errors = <Object>[];
+  Object? error;
+  while ((error = tester.takeException()) != null) {
+    errors.add(error!);
+  }
+  expect(
+    errors,
+    isEmpty,
+    reason: '$name at ${size.width.toInt()}x${size.height.toInt()} '
+        'with text scale $textScale raised: ${errors.join('\n')}',
+  );
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MaterialApp());
+  final pages = <String, Widget>{
+    'Home tab': const HomeWidget(),
+    'Settings tab': const AppDescriptions(),
+    'Calculator tab': const CalculatorPage(),
+    'Scan tab': const LiveStreamOptions(),
+    'History tab': const HistoryTab(),
+    'Tips': const TipsPage(),
+    'FAQ': const FAQPage(),
+    'About App': const AboutApp(),
+    'User Manual': const HelpFeedback(),
+  };
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  for (final entry in pages.entries) {
+    for (final size in _sizes) {
+      for (final scale in _textScales) {
+        testWidgets(
+          '${entry.key} lays out on ${size.width.toInt()}x${size.height.toInt()} '
+          'at text scale $scale',
+          (tester) => _pumpAndCheck(
+            tester,
+            entry.value,
+            name: entry.key,
+            textScale: scale,
+            size: size,
+          ),
+        );
+      }
+    }
+  }
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('Calculator result row handles long values at large text',
+      (tester) async {
+    _configureView(tester, const Size(320, 640));
+
+    await tester.pumpWidget(
+      _app(const CalculatorPage(), textScale: 2.0),
+    );
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.ensureVisible(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), '123456789012345');
+    await tester.ensureVisible(find.text('Calculate Harvest'));
+    await tester.tap(find.text('Calculate Harvest'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Calculator help dialog is scrollable at large text',
+      (tester) async {
+    _configureView(tester, const Size(320, 640));
+
+    await tester.pumpWidget(
+      _app(const CalculatorPage(), textScale: 2.0),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byIcon(Icons.info_outline_rounded).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final size in _sizes) {
+    testWidgets(
+      'Bottom navigation tabs lay out on ${size.width.toInt()}x${size.height.toInt()} '
+      'at text scale 2.0',
+      (tester) async {
+        _configureView(tester, size);
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider(
+            create: (_) => ThemeProvider(),
+            child: _app(const Homepage(), textScale: 2.0),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(tester.takeException(), isNull);
+
+        for (final label in const ['History', 'Scan', 'Calc', 'Settings']) {
+          await tester.tap(find.text(label).first);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Switching to $label at ${size.width.toInt()}x'
+                '${size.height.toInt()} with text scale 2.0 overflowed.',
+          );
+        }
+      },
+    );
+  }
 }

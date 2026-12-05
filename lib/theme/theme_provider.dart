@@ -6,11 +6,13 @@ class ThemeProvider with ChangeNotifier {
 
   ThemeData get themeData => _themeData;
 
+  bool get isDarkMode => _themeData.brightness == Brightness.dark;
+
   set themeData(ThemeData themeData) {
     _themeData = themeData;
     notifyListeners();
   }
-  
+
   void toggleTheme() {
     _themeData = (_themeData == lightMode) ? darkMode : lightMode;
     notifyListeners();

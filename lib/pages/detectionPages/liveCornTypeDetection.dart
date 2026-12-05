@@ -138,7 +138,7 @@ class _YoloVideo2State extends State<YoloVideo2> {
             child: Container(
               padding:
                   const EdgeInsets.symmetric(horizontal: 4.0, vertical: 2.0),
-              color: boxColor.withOpacity(0.7),
+              color: boxColor.withValues(alpha: 0.7),
               child: Text(
                 "$label ${(result['box'][4] * 100).toStringAsFixed(1)}%",
                 style: const TextStyle(
@@ -243,7 +243,7 @@ class _YoloVideo2State extends State<YoloVideo2> {
             top: 50,
             left: 10,
             child: Card(
-              color: Colors.black.withOpacity(0.7),
+              color: Colors.black.withValues(alpha: 0.7),
               child: Padding(
                 padding: const EdgeInsets.all(8.0),
                 child: Column(

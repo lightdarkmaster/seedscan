@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:seedscan2/widgets/app_ui.dart';
 
 class TipsPage extends StatefulWidget {
   const TipsPage({super.key});
@@ -11,21 +12,11 @@ class _TipsPageState extends State<TipsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: Padding(
-          padding: EdgeInsets.all(8.0),
-          child: Image.asset(
-            'assets/images/logo1.png',
-            height: 30,
-          ),
-        ),
-        title: Text('Tips'),
-        backgroundColor: const Color.fromARGB(
-            255, 191, 255, 139), // Set button color to black
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: ListView(
+      appBar: AppBar(title: const Text('Tips')),
+      body: AppBackground(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: ListView(
           children: [
             Container(
               margin: const EdgeInsets.symmetric(vertical: 8),
@@ -210,8 +201,7 @@ class _TipsPageState extends State<TipsPage> {
           ],
         ),
       ),
+      ),
     );
   }
 }
-
-//need to capture the widget camera

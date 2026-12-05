@@ -1,33 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:seedscan2/widgets/app_ui.dart';
 
 class AboutApp extends StatelessWidget {
   const AboutApp({Key? key});
 
   @override
   Widget build(BuildContext context) {
+    // Grow the carousel with accessibility text scaling and let each card's
+    // description scroll inside its tile so the Column can never overflow.
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final carouselHeight =
+        300 + (textScale - 1).clamp(0.0, 1.5).toDouble() * 120;
+
     return Scaffold(
-      appBar: AppBar(
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Image.asset(
-            'assets/images/logo1.png',
-            height: 30,
-          ),
-        ),
-        title: const Text('About App'),
-        backgroundColor: const Color.fromARGB(255, 191, 255, 139),
-      ),
-      body: SingleChildScrollView(
+      appBar: AppBar(title: const Text('About App')),
+      body: AppBackground(
+        child: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Card(
-                elevation: 10,
+              GlassPanel(
+                padding: EdgeInsets.zero,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const SizedBox(height: 12),
                     Image.asset(
                       'assets/images/logo1.png',
                       height: 300,
@@ -53,18 +52,21 @@ class AboutApp extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 25),
-              Card(
-                elevation: 10,
+              GlassPanel(
+                padding: EdgeInsets.zero,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Image.asset(
-                      'assets/images/pic6.png',
+                    ClipRRect(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                      child: Image.asset(
+                        'assets/images/pic6.png',
                       height: 200,
                       fit: BoxFit.cover,
+                      ),
                     ),
                     const Padding(
-                      padding: EdgeInsets.all(8.0),
+                      padding: EdgeInsets.all(16.0),
                       child: Text(
                         'By harnessing the power of deep learning, our app provides farmers with instant insights into the quality of their corn seeds, enabling informed decision-making regarding seed selection and cultivation practices.',
                         style: TextStyle(fontSize: 16),
@@ -75,11 +77,12 @@ class AboutApp extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 25),
-              Card(
-                elevation: 10,
+              GlassPanel(
+                padding: EdgeInsets.zero,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const SizedBox(height: 8),
                     Image.asset(
                       'assets/images/tip.png',
                       height: 250,
@@ -107,7 +110,7 @@ class AboutApp extends StatelessWidget {
               ),
               // Horizontally scrollable cards
               SizedBox(
-                height: 300, // Increase the height for better space management
+                height: carouselHeight, // Grow with accessibility text size
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -153,7 +156,7 @@ class AboutApp extends StatelessWidget {
               ),
               // Horizontally scrollable cards
               SizedBox(
-                height: 300, // Increase the height for better space management
+                height: carouselHeight, // Grow with accessibility text size
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -189,6 +192,7 @@ class AboutApp extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -208,7 +212,6 @@ class AboutApp extends StatelessWidget {
         ),
         child: SizedBox(
           width: 200, // Set a consistent width for all cards
-          height: 350, // Set the card height
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -229,12 +232,16 @@ class AboutApp extends StatelessWidget {
                 height: 120, // Adjust image height for better fitting
                 fit: BoxFit.contain,
               ),
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Text(
-                  description,
-                  style: const TextStyle(fontSize: 14),
-                  textAlign: TextAlign.justify,
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Text(
+                      description,
+                      style: const TextStyle(fontSize: 14),
+                      textAlign: TextAlign.justify,
+                    ),
+                  ),
                 ),
               ),
             ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:seedscan2/widgets/app_ui.dart';
 
 class HelpFeedback extends StatefulWidget {
   const HelpFeedback({super.key});
@@ -10,14 +11,16 @@ class HelpFeedback extends StatefulWidget {
 class _HelpFeedbackState extends State<HelpFeedback> {
   @override
   Widget build(BuildContext context) {
+    // Scale the horizontal options carousel with accessibility text and let
+    // each card scroll its long description instead of overflowing.
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final optionsHeight =
+        500 + (textScale - 1).clamp(0.0, 1.5).toDouble() * 150;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text('User Manual'),
-        backgroundColor: const Color.fromARGB(255, 191, 255, 139),
-      ),
-      body: SingleChildScrollView(
-        child: Container(
-          color: const Color.fromARGB(255, 255, 255, 255),
+      appBar: AppBar(title: const Text('User Manual')),
+      body: AppBackground(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,7 +130,7 @@ class _HelpFeedbackState extends State<HelpFeedback> {
                 ),
               ),
               SizedBox(
-                height: 500,
+                height: optionsHeight,
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -319,7 +322,6 @@ class _HelpFeedbackState extends State<HelpFeedback> {
         ),
         child: SizedBox(
           width: 320, // Set a consistent width for all cards
-          height: 520, // Set the card height
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -340,12 +342,16 @@ class _HelpFeedbackState extends State<HelpFeedback> {
                 height: 300, // Adjust image height for better fitting
                 fit: BoxFit.cover,
               ),
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Text(
-                  description,
-                  style: const TextStyle(fontSize: 14),
-                  textAlign: TextAlign.justify,
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Text(
+                      description,
+                      style: const TextStyle(fontSize: 14),
+                      textAlign: TextAlign.justify,
+                    ),
+                  ),
                 ),
               ),
             ],

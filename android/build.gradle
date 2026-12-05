@@ -1,15 +1,3 @@
-buildscript {
-    ext.kotlin_version = '1.7.10'
-    repositories {
-        google()
-        mavenCentral()
-    }
-
-    dependencies {
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
-    }
-}
-
 allprojects {
     repositories {
         google()
@@ -20,6 +8,81 @@ allprojects {
 rootProject.buildDir = '../build'
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+// AGP 8+ requires a namespace in every Android module. Some older plugins
+// (e.g. flutter_vision 1.1.4) don't declare one, so fill it from their manifest.
+subprojects {
+    def configureNamespace = { project ->
+        if (project.hasProperty('android')) {
+            def androidExt = project.android
+            if (androidExt.namespace == null || androidExt.namespace.toString().trim().isEmpty()) {
+                def manifest = project.file('src/main/AndroidManifest.xml')
+                if (manifest.exists()) {
+                    def pkg = new groovy.xml.XmlSlurper().parse(manifest).@package.toString()
+                    if (pkg) {
+                        androidExt.namespace = pkg
+                    }
+                }
+            }
+        }
+    }
+    project.plugins.withId('com.android.library') { configureNamespace(project) }
+    project.plugins.withId('com.android.application') { configureNamespace(project) }
+}
+
+// flutter_vision 1.1.4 pins TensorFlow Lite 2.10.0 / support 0.4.3. Those AARs
+// all declare the same Android manifest package, which AGP 9 rejects with
+// "Namespace ... is used in multiple modules and/or libraries".
+//
+// 2.16.1 splits the manifests into unique namespaces. The `tensorflow-lite-support`
+// artifact is only an empty wrapper around `tensorflow-lite-support-api`; keeping
+// both makes them collide, so use the API artifact directly instead.
+subprojects { project ->
+    project.configurations.configureEach {
+        resolutionStrategy {
+            force 'org.tensorflow:tensorflow-lite:2.16.1'
+            force 'org.tensorflow:tensorflow-lite-api:2.16.1'
+            force 'org.tensorflow:tensorflow-lite-gpu:2.16.1'
+            force 'org.tensorflow:tensorflow-lite-gpu-api:2.16.1'
+            force 'org.tensorflow:tensorflow-lite-select-tf-ops:2.16.1'
+            force 'org.tensorflow:tensorflow-lite-support:0.4.4'
+            force 'org.tensorflow:tensorflow-lite-support-api:0.4.4'
+            force 'org.tensorflow:tensorflow-lite-gpu-delegate-plugin:0.4.4'
+        }
+        exclude group: 'org.tensorflow', module: 'tensorflow-lite-support'
+    }
+
+    if (project.name == 'flutter_vision') {
+        project.afterEvaluate {
+            // flutter_vision still declares compileSdkVersion 31. Its modern
+            // AndroidX dependencies require at least 34, so match the app.
+            project.android.compileSdk = 37
+            project.dependencies.add(
+                'implementation',
+                'org.tensorflow:tensorflow-lite-support-api:0.4.4'
+            )
+        }
+    }
+}
+
+// Older plugins may declare mismatched Java/Kotlin JVM targets (e.g. Java 11 vs
+// Kotlin 21) which fails with AGP 9+/Kotlin 2.4+. Align them to Java/Kotlin 17.
+subprojects { project ->
+    afterEvaluate {
+        if (project.hasProperty('android')) {
+            project.android {
+                compileOptions {
+                    sourceCompatibility JavaVersion.VERSION_17
+                    targetCompatibility JavaVersion.VERSION_17
+                }
+            }
+        }
+        project.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+            kotlinOptions {
+                jvmTarget = "17"
+            }
+        }
+    }
 }
 subprojects {
     project.evaluationDependsOn(':app')

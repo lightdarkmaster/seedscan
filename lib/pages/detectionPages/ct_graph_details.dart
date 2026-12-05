@@ -1,226 +1,158 @@
-import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
 import 'package:seedscan2/pages/detectionPages/corn_type_stream.dart';
+import 'package:seedscan2/theme/app_theme.dart';
+import 'package:seedscan2/widgets/app_ui.dart';
 
 class ReadingDetailsPage2 extends StatelessWidget {
   final ModelReading2 reading2;
 
-  const ReadingDetailsPage2({Key? key, required this.reading2})
-      : super(key: key);
+  const ReadingDetailsPage2({super.key, required this.reading2});
 
   @override
   Widget build(BuildContext context) {
-    // Define specific colors for labels
-    Map<String, Color> labelColors = {
-      'White Lagkitan': Colors.grey,
-      'Sweet Corn': const Color.fromARGB(255, 232, 70, 124),
-    };
+    final theme = Theme.of(context);
+    final entries = reading2.labelCounts.entries.toList();
+    final total = reading2.labelCounts.values.fold<int>(0, (sum, count) => sum + count);
 
-    // Fallback for labels without specific colors
-    Color getColorForLabel(String label) {
-      return labelColors[label] ??
-          Colors.grey; // Default color for unknown labels
-    }
-
-    // Create bar chart data
     List<BarChartGroupData> createBarData() {
-      return reading2.labelCounts.entries
-          .map(
-            (entry) => BarChartGroupData(
-              x: entry.key.hashCode, // Unique x-value for the label
-              barRods: [
-                BarChartRodData(
-                  toY: entry.value.toDouble(),
-                  color: getColorForLabel(entry.key),
-                  width: 16,
-                ),
-              ],
+      return List.generate(entries.length, (index) {
+        final entry = entries[index];
+        return BarChartGroupData(
+          x: index,
+          barRods: [
+            BarChartRodData(
+              toY: entry.value.toDouble(),
+              color: _colorForLabel(entry.key),
+              width: 18,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
             ),
-          )
-          .toList();
+          ],
+        );
+      });
     }
 
-    // Create pie chart data
     List<PieChartSectionData> createPieData() {
-      final total =
-          reading2.labelCounts.values.fold<int>(0, (sum, count) => sum + count);
-      return reading2.labelCounts.entries.map((entry) {
+      if (total == 0) return [];
+      return entries.map((entry) {
         final percentage = (entry.value / total) * 100;
         return PieChartSectionData(
-          color: getColorForLabel(entry.key),
+          color: _colorForLabel(entry.key),
           value: percentage,
           title: '${percentage.toStringAsFixed(1)}%',
-          radius: 60,
-          titleStyle: const TextStyle(
-              fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+          radius: 62,
+          titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
         );
       }).toList();
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text("Details for ${reading2.timestamp}"),
-        backgroundColor: const Color.fromARGB(255, 191, 255, 139),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: AppBackground(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              // Detection Results Card
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(
-                      color: Colors.lightGreen, width: 1), // Add border
-                ),
-                elevation: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Detection Results",
-                        style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.blue),
-                      ),
-                      const SizedBox(height: 10),
-                      ...reading2.labelCounts.entries.map((entry) {
-                        return Text(
-                          "${entry.key}: ${entry.value}",
-                          style: const TextStyle(fontSize: 16),
-                        );
-                      }),
-                    ],
-                  ),
+              Row(
+                children: [
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
+                  const SizedBox(width: 4),
+                  Expanded(child: Text('Scan details', style: theme.textTheme.titleLarge)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              GlassPanel(
+                padding: const EdgeInsets.all(18),
+                borderRadius: 24,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SectionTitle(
+                      title: 'Detection results',
+                      subtitle: 'Summary of the saved corn type scan.',
+                    ),
+                    const SizedBox(height: 14),
+                    Text(reading2.timestamp.toString(), style: theme.textTheme.bodyMedium),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: entries
+                          .map((e) => InfoPill(label: '${e.key}: ${e.value}', color: _colorForLabel(e.key)))
+                          .toList(),
+                    ),
+                  ],
                 ),
               ),
-              // Results Graph Card
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(
-                      color: Colors.lightGreen, width: 1), // Add border
-                ),
-                elevation: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Results Graph",
-                        style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.blue),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 300, // Adjust the height of the graph as needed
-                        child: BarChart(
-                          BarChartData(
-                            alignment: BarChartAlignment.spaceAround,
-                            borderData: FlBorderData(show: false),
-                            barGroups: createBarData(),
-                            titlesData: FlTitlesData(
-                              leftTitles: AxisTitles(
-                                sideTitles: SideTitles(
-                                  showTitles: true,
-                                  reservedSize: 40,
-                                  getTitlesWidget: (value, meta) {
-                                    return Text(
-                                      value
-                                          .toInt()
-                                          .toString(), // Display the value as an integer
-                                      style: const TextStyle(fontSize: 12),
-                                    );
-                                  },
-                                ),
-                              ),
-                              bottomTitles: AxisTitles(
-                                sideTitles: SideTitles(
-                                  showTitles: true,
-                                  getTitlesWidget: (value, meta) {
-                                    final label =
-                                        reading2.labelCounts.keys.firstWhere(
-                                      (key) => key.hashCode == value.toInt(),
-                                      orElse: () => '',
-                                    );
-                                    return Padding(
-                                      padding: const EdgeInsets.only(top: 8.0),
-                                      child: Text(label,
-                                          style: const TextStyle(fontSize: 12)),
-                                    );
-                                  },
+              const SizedBox(height: 16),
+              GlassPanel(
+                padding: const EdgeInsets.all(18),
+                borderRadius: 24,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Results graph', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 280,
+                      child: entries.isEmpty
+                          ? const Center(child: Text('No data to chart.'))
+                          : BarChart(
+                              BarChartData(
+                                alignment: BarChartAlignment.spaceAround,
+                                borderData: FlBorderData(show: false),
+                                gridData: const FlGridData(show: true, drawVerticalLine: false),
+                                barGroups: createBarData(),
+                                titlesData: FlTitlesData(
+                                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                                  leftTitles: AxisTitles(
+                                    sideTitles: SideTitles(
+                                      showTitles: true,
+                                      reservedSize: 36,
+                                      getTitlesWidget: (value, meta) => Text(value.toInt().toString(),
+                                          style: theme.textTheme.bodyMedium?.copyWith(fontSize: 11)),
+                                    ),
+                                  ),
+                                  bottomTitles: AxisTitles(
+                                    sideTitles: SideTitles(
+                                      showTitles: true,
+                                      getTitlesWidget: (value, meta) {
+                                        final index = value.toInt();
+                                        if (index < 0 || index >= entries.length) return const SizedBox.shrink();
+                                        return Padding(
+                                          padding: const EdgeInsets.only(top: 8),
+                                          child: Text(entries[index].key,
+                                              style: theme.textTheme.bodyMedium?.copyWith(fontSize: 11),
+                                              textAlign: TextAlign.center),
+                                        );
+                                      },
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-              // Pie Chart Card
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(
-                      color: Colors.lightGreen, width: 1), // Add border
-                ),
-                elevation: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Results Distribution",
-                        style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.blue),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 300, // Adjust height of the pie chart
-                        child: PieChart(
-                          PieChartData(
-                            sections: createPieData(),
-                            centerSpaceRadius: 40,
-                            sectionsSpace: 2,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              // Back Button
-              const SizedBox(height: 16), // Spacing before the button
-              Center(
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(context); // Go back to the previous screen
-                  },
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 50, vertical: 12),
-                    backgroundColor: Colors.lightGreenAccent,
-                  ),
-                  child: const Text(
-                    "Back",
-                    style: TextStyle(fontSize: 16, color: Colors.black),
-                  ),
+              const SizedBox(height: 16),
+              GlassPanel(
+                padding: const EdgeInsets.all(18),
+                borderRadius: 24,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Results distribution', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 260,
+                      child: total == 0
+                          ? const Center(child: Text('No data to chart.'))
+                          : PieChart(
+                              PieChartData(sections: createPieData(), centerSpaceRadius: 42, sectionsSpace: 2),
+                            ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -228,5 +160,12 @@ class ReadingDetailsPage2 extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Color _colorForLabel(String label) {
+    final key = label.toLowerCase();
+    if (key.contains('white')) return const Color(0xFF90A4AE);
+    if (key.contains('sweet')) return const Color(0xFFF2A93B);
+    return AppColors.leafGreen;
   }
 }

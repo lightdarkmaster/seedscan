@@ -1,19 +1,5 @@
-import "package:flutter/material.dart";
+import 'package:flutter/material.dart';
+import 'package:seedscan2/theme/app_theme.dart';
 
-ThemeData lightMode = ThemeData(
-  brightness: Brightness.light,
-  colorScheme: ColorScheme.light(
-    surface: const Color.fromARGB(255, 255, 255, 255),
-    primary: Colors.grey.shade300,
-    secondary:  const Color.fromARGB(255, 110, 255, 115),
-  )
-);
-
-ThemeData darkMode = ThemeData(
-  brightness: Brightness.dark,
-  colorScheme: ColorScheme.dark(
-    surface: Colors.grey.shade900,
-    primary: Colors.grey.shade300,
-    secondary: Colors.green,
-  )
-);
+ThemeData lightMode = buildAppTheme(brightness: Brightness.light);
+ThemeData darkMode = buildAppTheme(brightness: Brightness.dark);
