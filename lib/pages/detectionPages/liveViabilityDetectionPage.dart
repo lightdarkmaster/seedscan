@@ -2,11 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:camera/camera.dart';
 import 'package:flutter_vision/flutter_vision.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:seedscan2/data/database_helper.dart';
 import 'package:seedscan2/pages/detectionPages/historyPage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:screenshot/screenshot.dart';
+import 'package:seedscan2/settings/app_settings.dart';
+import 'package:seedscan2/theme/app_theme.dart';
+import 'package:seedscan2/widgets/app_ui.dart';
 
 class CameraPage extends StatefulWidget {
   const CameraPage({super.key});
@@ -41,7 +45,7 @@ class _YoloVideoState extends State<YoloVideo> with WidgetsBindingObserver {
   CameraImage? cameraImage;
   bool isLoaded = false;
   bool isDetecting = false;
-  double confidenceThreshold = 0.4;
+  late final AppSettings _settings;
 
   List<ModelReading> history = [];
 
@@ -55,7 +59,8 @@ class _YoloVideoState extends State<YoloVideo> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this as WidgetsBindingObserver);
+    WidgetsBinding.instance.addObserver(this);
+    _settings = context.read<AppSettings>();
     //loadHistoryFromStorage(); // Load saved history
     loadHistory();
     init();
@@ -84,9 +89,6 @@ class _YoloVideoState extends State<YoloVideo> with WidgetsBindingObserver {
     // Load YOLO model
     await loadYoloModel();
 
-    // Load saved history
-    //history = await HistoryManager.loadHistory();
-
     setState(() {
       isLoaded = true;
       isDetecting = false;
@@ -113,14 +115,13 @@ class _YoloVideoState extends State<YoloVideo> with WidgetsBindingObserver {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
-          children: [
-            const SizedBox(width: 10),
-            const Text("Detection Starting!"),
+          children: const [
+            SizedBox(width: 10),
+            Expanded(child: Text("Detection Starting!")),
           ],
         ),
-        duration: const Duration(seconds: 3), // Adjust display duration
-        backgroundColor:
-            Colors.transparent, // Optional: change the background color
+        duration: const Duration(seconds: 3),
+        backgroundColor: Colors.transparent,
       ),
     );
 
@@ -139,14 +140,13 @@ class _YoloVideoState extends State<YoloVideo> with WidgetsBindingObserver {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
-          children: [
-            const SizedBox(width: 10),
-            const Text("Detection Finished!"),
+          children: const [
+            SizedBox(width: 10),
+            Expanded(child: Text("Detection Finished!")),
           ],
         ),
-        duration: const Duration(seconds: 3), // Adjust display duration
-        backgroundColor:
-            Colors.transparent, // Optional: change the background color
+        duration: const Duration(seconds: 3),
+        backgroundColor: Colors.transparent,
       ),
     );
     await controller.stopImageStream();
@@ -157,8 +157,8 @@ class _YoloVideoState extends State<YoloVideo> with WidgetsBindingObserver {
       await stopDetection();
     } else {
       await startDetection();
-      // Schedule automatic stop after 5 seconds
-      Timer(const Duration(seconds: 8), () async {
+      // Schedule automatic stop after the duration chosen in Settings.
+      Timer(Duration(seconds: _settings.scanDurationSeconds), () async {
         if (isDetecting) {
           await stopDetection();
         }
@@ -167,13 +167,14 @@ class _YoloVideoState extends State<YoloVideo> with WidgetsBindingObserver {
   }
 
   Future<void> yoloOnFrame(CameraImage cameraImage) async {
+    final threshold = _settings.confidenceThreshold;
     final result = await vision.yoloOnFrame(
       bytesList: cameraImage.planes.map((plane) => plane.bytes).toList(),
       imageHeight: cameraImage.height,
       imageWidth: cameraImage.width,
       iouThreshold: 0.5,
-      confThreshold: 0.55,
-      classThreshold: 0.55,
+      confThreshold: threshold,
+      classThreshold: threshold,
     );
     if (result.isNotEmpty) {
       setState(() {
@@ -211,15 +212,17 @@ class _YoloVideoState extends State<YoloVideo> with WidgetsBindingObserver {
         content: Row(
           children: [
             Image.asset(
-              'assets/images/success.gif', // Replace with your GIF path
-              height: 40, // Adjust the size as needed
+              'assets/images/success.gif',
+              height: 40,
             ),
             const SizedBox(width: 10),
-            const Text("Detection results saved to history!"),
+            const Expanded(
+              child: Text("Detection results saved to history!"),
+            ),
           ],
         ),
-        duration: const Duration(seconds: 2), // Adjust display duration
-        backgroundColor: Colors.green, // Optional: change the background color
+        duration: const Duration(seconds: 2),
+        backgroundColor: Colors.green,
       ),
     );
   }
@@ -243,7 +246,7 @@ class _YoloVideoState extends State<YoloVideo> with WidgetsBindingObserver {
       }
     }
 
-    return viableCount * 2; // Each viable seed counts as 4
+    return viableCount * 2; // Each viable seed counts as 2
   }
 
   @override
@@ -252,7 +255,7 @@ class _YoloVideoState extends State<YoloVideo> with WidgetsBindingObserver {
     if (isDetecting) {
       await stopDetection();
     }
-    WidgetsBinding.instance.removeObserver(this as WidgetsBindingObserver);
+    WidgetsBinding.instance.removeObserver(this);
     await controller.dispose();
     await vision.closeYoloModel();
     super.dispose();
@@ -263,8 +266,22 @@ class _YoloVideoState extends State<YoloVideo> with WidgetsBindingObserver {
     final Size screenSize = MediaQuery.of(context).size;
 
     if (!isLoaded) {
-      return const Scaffold(
-        body: Center(child: Text("Model not loaded, waiting for it...")),
+      return Scaffold(
+        body: AppBackground(
+          child: const Center(
+            child: GlassPanel(
+              padding: EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 16),
+                  Text('Loading detection model...'),
+                ],
+              ),
+            ),
+          ),
+        ),
       );
     }
 
@@ -279,87 +296,153 @@ class _YoloVideoState extends State<YoloVideo> with WidgetsBindingObserver {
             aspectRatio: controller.value.aspectRatio,
             child: CameraPreview(controller),
           ),
-          // Display detected objects
           ...displayBoxesAroundRecognizedObjects(screenSize),
-          // Top Buttons: Save to History & View History
           Positioned(
-            top: 40,
-            left: 20,
-            right: 20,
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    ElevatedButton.icon(
-                      onPressed: saveDetectionResults,
-                      icon: const Icon(
-                        Icons.save,
-                        color:
-                            Colors.black, // Change this to your desired color
-                      ),
-                      label: const Text("Save History"),
-                    ),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => HistoryPage(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(
-                        Icons.history,
-                        color: Colors.black,
-                      ),
-                      label: const Text("View History"),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  "Labels Detected:",
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-                ...labelCounts.entries.map((entry) => Text(
-                      "${entry.key}: ${entry.value}",
-                      style: const TextStyle(fontSize: 14),
-                    )),
-                const SizedBox(height: 10),
-                Text(
-                  "Estimated Harvest: $estimatedHarvest pieces of corn",
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Bottom Detection Button
-          Positioned(
-            bottom: 40,
+            top: 0,
             left: 0,
             right: 0,
-            child: Center(
-              child: Container(
-                height: 60,
-                width: 60,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                  color: isDetecting ? Colors.red : Colors.green,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+                  ),
+                  child: SingleChildScrollView(
+                    child: GlassPanel(
+                      padding: const EdgeInsets.all(14),
+                      borderRadius: 22,
+                      child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          IconButton(
+                            onPressed: () => Navigator.maybePop(context),
+                            icon: const Icon(Icons.arrow_back_rounded),
+                            tooltip: 'Back',
+                          ),
+                          const SizedBox(width: 4),
+                          const Expanded(
+                            child: Text(
+                              'Corn Viability Detection',
+                              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: (isDetecting ? Colors.red : AppColors.leafGreen).withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              isDetecting ? 'LIVE' : 'READY',
+                              style: TextStyle(
+                                color: isDetecting ? Colors.red : AppColors.leafGreen,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _StatChip(label: 'Viable', value: '${labelCounts['Viable'] ?? 0}', color: AppColors.success),
+                          _StatChip(label: 'Less viable', value: '${labelCounts['Less-Viable'] ?? 0}', color: AppColors.warning),
+                          _StatChip(label: 'Non-viable', value: '${labelCounts['Non-Viable'] ?? 0}', color: AppColors.danger),
+                          _StatChip(label: 'Est. harvest', value: '$estimatedHarvest', color: AppColors.leafGreen),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final textScale =
+                              MediaQuery.textScalerOf(context).scale(1);
+                          final stacked = textScale > 1.3 ||
+                              constraints.maxWidth < 300;
+                          final buttonWidth = stacked
+                              ? constraints.maxWidth
+                              : (constraints.maxWidth - 10) / 2;
+                          return Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              SizedBox(
+                                width: buttonWidth,
+                                child: ElevatedButton.icon(
+                                  onPressed: saveDetectionResults,
+                                  icon: const Icon(Icons.save_outlined),
+                                  label: const Text('Save'),
+                                ),
+                              ),
+                              SizedBox(
+                                width: buttonWidth,
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const HistoryPage(),
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.history_rounded),
+                                  label: const Text('History'),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                      ),
+                    ),
+                  ),
                 ),
-                child: IconButton(
-                  onPressed: handleButtonPress,
-                  icon: Icon(isDetecting ? Icons.stop : Icons.play_arrow),
-                  color: Colors.white,
-                  iconSize: 30,
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 16,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              top: false,
+              child: Center(
+              child: GestureDetector(
+                onTap: handleButtonPress,
+                child: Container(
+                  height: 72,
+                  width: 72,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: isDetecting
+                          ? [const Color(0xFFE05A5A), const Color(0xFFB83A3A)]
+                          : [const Color(0xFF9BE15D), const Color(0xFF4CAF50)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: (isDetecting ? Colors.red : AppColors.leafGreen).withValues(alpha: 0.35),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                    border: Border.all(color: Colors.white, width: 3),
+                  ),
+                  child: Icon(
+                    isDetecting ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                    color: Colors.white,
+                    size: 34,
+                  ),
                 ),
+              ),
               ),
             ),
           ),
@@ -395,9 +478,8 @@ class _YoloVideoState extends State<YoloVideo> with WidgetsBindingObserver {
             left: objectX,
             top: objectY - 20,
             child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 4.0, vertical: 2.0),
-              color: boxColor.withOpacity(0.7),
+              padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 2.0),
+              color: boxColor.withValues(alpha: 0.7),
               child: Text(
                 "$label ${(result['box'][4] * 100).toStringAsFixed(1)}%",
                 style: const TextStyle(color: Colors.white, fontSize: 10.0),
@@ -422,8 +504,36 @@ class _YoloVideoState extends State<YoloVideo> with WidgetsBindingObserver {
   }
 }
 
+class _StatChip extends StatelessWidget {
+  const _StatChip({required this.label, required this.value, required this.color});
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.18)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 2),
+          Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        ],
+      ),
+    );
+  }
+}
+
 class ModelReading {
-  late final int id;
+  int id;
   final Map<String, int> labelCounts;
   final DateTime timestamp;
 
@@ -482,11 +592,4 @@ class ModelReading {
         labelCounts['Viable'] ?? 0; // Default to 0 if 'Viable' is null
     return viableCount * 2;
   }
-}
-
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MaterialApp(
-    home: YoloVideo(),
-  ));
 }
