@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:seedscan2/data/corntype_database_helper.dart';
 import 'package:seedscan2/pages/detectionPages/corn_type_stream.dart';
 import 'package:seedscan2/pages/detectionPages/ct_graph_details.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppColors {
   AppColors._();
@@ -79,7 +79,9 @@ ThemeData buildAppTheme({required Brightness brightness}) {
     onSurface: isDark ? AppColors.textOnDark : AppColors.textPrimary,
   );
 
-  final textTheme = (isDark ? ThemeData.dark() : ThemeData.light()).textTheme.copyWith(
+  final textTheme = (isDark ? ThemeData.dark() : ThemeData.light())
+      .textTheme
+      .copyWith(
         headlineSmall: TextStyle(
           fontSize: 24,
           fontWeight: FontWeight.w700,
@@ -132,13 +134,15 @@ ThemeData buildAppTheme({required Brightness brightness}) {
       ),
     ),
     cardTheme: CardThemeData(
-      color: (isDark ? AppColors.darkSurface : Colors.white).withValues(alpha: isDark ? 0.72 : 0.82),
+      color: (isDark ? AppColors.darkSurface : Colors.white)
+          .withValues(alpha: isDark ? 0.72 : 0.82),
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.lg),
         side: BorderSide(
-          color: (isDark ? Colors.white : AppColors.leafGreen).withValues(alpha: isDark ? 0.10 : 0.12),
+          color: (isDark ? Colors.white : AppColors.leafGreen)
+              .withValues(alpha: isDark ? 0.10 : 0.12),
         ),
       ),
     ),
@@ -156,21 +160,26 @@ ThemeData buildAppTheme({required Brightness brightness}) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.85),
+      fillColor: isDark
+          ? Colors.white.withValues(alpha: 0.06)
+          : Colors.white.withValues(alpha: 0.85),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: AppColors.leafGreen.withValues(alpha: 0.18)),
+        borderSide:
+            BorderSide(color: AppColors.leafGreen.withValues(alpha: 0.18)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: AppColors.leafGreen.withValues(alpha: 0.18)),
+        borderSide:
+            BorderSide(color: AppColors.leafGreen.withValues(alpha: 0.18)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
         borderSide: const BorderSide(color: AppColors.leafGreen, width: 1.4),
       ),
-      labelStyle: TextStyle(color: isDark ? AppColors.textOnDarkMuted : AppColors.textSecondary),
+      labelStyle: TextStyle(
+          color: isDark ? AppColors.textOnDarkMuted : AppColors.textSecondary),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: isDark ? AppColors.darkSurface : Colors.white,

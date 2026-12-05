@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:seedscan2/pages/detectionPages/corntype_history.dart';
 import 'package:seedscan2/pages/detectionPages/historyPage.dart';
 import 'package:seedscan2/theme/app_theme.dart';

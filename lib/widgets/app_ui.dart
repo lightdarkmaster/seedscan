@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:seedscan2/theme/app_theme.dart';
 
 /// Height of the floating bottom navigation bar at the default text scale.

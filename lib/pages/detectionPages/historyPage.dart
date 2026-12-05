@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:seedscan2/data/database_helper.dart';
 import 'package:seedscan2/pages/detectionPages/graph_details.dart';
 import 'package:seedscan2/pages/detectionPages/liveViabilityDetectionPage.dart';

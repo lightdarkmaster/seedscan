@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:seedscan2/pages/detectionPages/corn_type_stream.dart';
 import 'package:seedscan2/pages/detectionPages/liveViabilityDetectionPage.dart';
 import 'package:seedscan2/theme/app_theme.dart';

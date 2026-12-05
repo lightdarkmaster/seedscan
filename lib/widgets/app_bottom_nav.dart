@@ -1,7 +1,9 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:seedscan2/settings/app_settings.dart';
 import 'package:seedscan2/theme/app_theme.dart';
 import 'package:seedscan2/widgets/app_ui.dart';
 
@@ -26,7 +28,8 @@ class AppBottomNav extends StatelessWidget {
     required this.items,
   });
 
-  static const double baseBarHeight = kBottomNavBaseHeight;
+  static const double baseBarHeight = 72;
+  static const double kBottomNavTextScaleStride = 16;
 
   /// Horizontal padding between the bar edge and the first/last item.
   static const double _edgeInset = 8;
@@ -44,13 +47,18 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final reduceMotion = context.select<AppSettings, bool>(
+      (settings) => settings.reduceMotion,
+    );
     // Grow the bar with accessibility text scaling so the icon + label column
     // always has room and never overflows vertically.
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final extraHeight =
         (textScale - 1).clamp(0.0, 1.5).toDouble() * kBottomNavTextScaleStride;
-    final barHeight = kBottomNavBaseHeight + extraHeight;
+    final barHeight = baseBarHeight + extraHeight;
     final radius = BorderRadius.circular(_barRadius);
+    final highlightDuration =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 380);
 
     // Light and dark glass tint. Both keep enough transparency for the blur to
     // read as glass while staying legible over the app's gradient background.
@@ -146,7 +154,7 @@ class AppBottomNav extends StatelessWidget {
                             // interpolates the offset whenever the selection
                             // changes, so the glow glides between tabs.
                             AnimatedPositioned(
-                              duration: const Duration(milliseconds: 380),
+                              duration: highlightDuration,
                               curve: Curves.easeOutCubic,
                               left: _edgeInset + currentIndex * itemWidth,
                               top: _pillInset,
@@ -209,6 +217,7 @@ class AppBottomNav extends StatelessWidget {
                                       child: _AppBottomNavButton(
                                         item: items[i],
                                         selected: i == currentIndex,
+                                        reduceMotion: reduceMotion,
                                         onTap: () => onTap(i),
                                       ),
                                     ),
@@ -234,11 +243,13 @@ class _AppBottomNavButton extends StatefulWidget {
   const _AppBottomNavButton({
     required this.item,
     required this.selected,
+    required this.reduceMotion,
     required this.onTap,
   });
 
   final AppBottomNavItem item;
   final bool selected;
+  final bool reduceMotion;
   final VoidCallback onTap;
 
   @override
@@ -272,6 +283,10 @@ class _AppBottomNavButtonState extends State<_AppBottomNavButton> {
             ),
           ]
         : null;
+    final shortDuration =
+        widget.reduceMotion ? Duration.zero : const Duration(milliseconds: 240);
+    final motionDuration =
+        widget.reduceMotion ? Duration.zero : const Duration(milliseconds: 300);
 
     return Semantics(
       button: true,
@@ -279,8 +294,11 @@ class _AppBottomNavButtonState extends State<_AppBottomNavButton> {
       label: widget.item.label,
       child: InkWell(
         onTap: () {
-          // A light selection tick makes the bar feel tactile on mobile.
-          HapticFeedback.selectionClick();
+          // A light selection tick makes the bar feel tactile on mobile, unless
+          // the user turned haptics off in Settings.
+          if (context.read<AppSettings>().hapticsEnabled) {
+            HapticFeedback.selectionClick();
+          }
           widget.onTap();
         },
         onFocusChange: (value) {
@@ -296,7 +314,7 @@ class _AppBottomNavButtonState extends State<_AppBottomNavButton> {
         focusColor: focusTint,
         child: ExcludeSemantics(
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 240),
+            duration: shortDuration,
             curve: Curves.easeOutCubic,
             margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
             decoration: BoxDecoration(
@@ -305,8 +323,8 @@ class _AppBottomNavButtonState extends State<_AppBottomNavButton> {
                 width: 1.5,
                 color: _focused
                     ? (isDark
-                          ? Colors.white.withValues(alpha: 0.55)
-                          : AppColors.leafGreen.withValues(alpha: 0.55))
+                        ? Colors.white.withValues(alpha: 0.55)
+                        : AppColors.leafGreen.withValues(alpha: 0.55))
                     : Colors.transparent,
               ),
             ),
@@ -315,11 +333,11 @@ class _AppBottomNavButtonState extends State<_AppBottomNavButton> {
               children: [
                 AnimatedScale(
                   scale: _focused ? 1.08 : (selected ? 1.06 : 0.92),
-                  duration: const Duration(milliseconds: 300),
+                  duration: motionDuration,
                   curve: Curves.easeOutCubic,
                   child: TweenAnimationBuilder<Color?>(
                     tween: ColorTween(end: foreground),
-                    duration: const Duration(milliseconds: 300),
+                    duration: motionDuration,
                     curve: Curves.easeOutCubic,
                     builder: (context, color, _) => Icon(
                       widget.item.icon,
@@ -331,7 +349,7 @@ class _AppBottomNavButtonState extends State<_AppBottomNavButton> {
                 ),
                 const SizedBox(height: 3),
                 AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 300),
+                  duration: motionDuration,
                   curve: Curves.easeOutCubic,
                   style: TextStyle(
                     fontSize: selected ? 11 : 10.6,

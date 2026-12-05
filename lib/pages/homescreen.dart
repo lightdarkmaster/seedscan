@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:seedscan2/theme/app_theme.dart';
 import 'package:seedscan2/widgets/app_ui.dart';
 

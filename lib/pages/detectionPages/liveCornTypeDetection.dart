@@ -1,6 +1,6 @@
 import 'package:camera/camera.dart';
 import 'package:flutter_vision/flutter_vision.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CameraPage2 extends StatefulWidget {
   const CameraPage2({super.key});

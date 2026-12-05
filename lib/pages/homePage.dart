@@ -1,14 +1,14 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:seedscan2/pages/app_descriptions.dart';
 import 'package:seedscan2/pages/calculatorPage.dart';
 import 'package:seedscan2/pages/detectionPages/history_tab.dart';
 import 'package:seedscan2/pages/detectionPages/liveStreamOptions.dart';
 import 'package:seedscan2/pages/homescreen.dart';
+import 'package:seedscan2/settings/app_settings.dart';
 import 'package:seedscan2/theme/app_theme.dart';
-import 'package:seedscan2/theme/theme_provider.dart';
 import 'package:seedscan2/widgets/app_bottom_nav.dart';
 
 class Homepage extends StatefulWidget {
@@ -22,14 +22,25 @@ class _HomepageState extends State<Homepage> {
   int _page = 0;
 
   @override
+  void initState() {
+    super.initState();
+    // Open the tab the user picked in Settings > Behaviour.
+    final settings = context.read<AppSettings>();
+    _page = settings.startTab.clamp(0, 4).toInt();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final themeProvider = context.watch<ThemeProvider>();
+    final settings = context.watch<AppSettings>();
     // Keep the two-line app bar title readable when the user increases the
     // system font size instead of letting the Column overflow the toolbar.
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final toolbarHeight =
         72 + (textScale - 1).clamp(0.0, 2.0).toDouble() * 26;
+    final pageTransitionDuration = settings.reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 320);
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -87,10 +98,13 @@ class _HomepageState extends State<Homepage> {
                     ),
                     actions: [
                       IconButton(
-                        tooltip: themeProvider.isDarkMode ? 'Switch to light mode' : 'Switch to dark mode',
-                        onPressed: () => context.read<ThemeProvider>().toggleTheme(),
+                        tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
+                        onPressed: () =>
+                            context.read<AppSettings>().toggleTheme(
+                                  Theme.of(context).brightness,
+                                ),
                         icon: Icon(
-                          themeProvider.isDarkMode
+                          isDark
                               ? Icons.light_mode_rounded
                               : Icons.dark_mode_rounded,
                         ),
@@ -117,7 +131,7 @@ class _HomepageState extends State<Homepage> {
         ],
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 320),
+        duration: pageTransitionDuration,
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
         transitionBuilder: (child, animation) {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:seedscan2/pages/Instructions.dart';
@@ -11,8 +11,8 @@ import 'package:seedscan2/pages/faq.dart';
 import 'package:seedscan2/pages/homePage.dart';
 import 'package:seedscan2/pages/homescreen.dart';
 import 'package:seedscan2/pages/tips.dart';
+import 'package:seedscan2/settings/app_settings.dart';
 import 'package:seedscan2/theme/app_theme.dart';
-import 'package:seedscan2/theme/theme_provider.dart';
 
 /// Sizes and text scales used by real phones (small, standard, large) plus
 /// accessibility text settings. The test fails on any RenderFlex/overflow
@@ -27,16 +27,19 @@ const _sizes = <Size>[
 const _textScales = <double>[1.0, 1.3, 1.6, 2.0];
 
 Widget _app(Widget page, {double textScale = 1.0}) {
-  return MaterialApp(
-    theme: buildAppTheme(brightness: Brightness.light),
-    builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(textScaler: TextScaler.linear(textScale)),
-      child: child!,
+  return ChangeNotifierProvider<AppSettings>(
+    create: (_) => AppSettings(),
+    child: MaterialApp(
+      theme: buildAppTheme(brightness: Brightness.light),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
+      // Tab bodies are normally hosted by Homepage's Scaffold; provide the same
+      // Material ancestor so widgets such as TextField can be laid out directly.
+      home: Scaffold(body: page),
     ),
-    // Tab bodies are normally hosted by Homepage's Scaffold; provide the same
-    // Material ancestor so widgets such as TextField can be laid out directly.
-    home: Scaffold(body: page),
   );
 }
 
@@ -149,10 +152,7 @@ void main() {
         _configureView(tester, size);
 
         await tester.pumpWidget(
-          ChangeNotifierProvider(
-            create: (_) => ThemeProvider(),
-            child: _app(const Homepage(), textScale: 2.0),
-          ),
+          _app(const Homepage(), textScale: 2.0),
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));

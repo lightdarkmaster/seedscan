@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'package:camera/camera.dart';
 import 'package:flutter_vision/flutter_vision.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:seedscan2/data/corntype_database_helper.dart';
 import 'package:seedscan2/pages/detectionPages/corntype_history.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async'; // Import the async library
+import 'package:seedscan2/settings/app_settings.dart';
 import 'package:seedscan2/widgets/app_ui.dart';
 
 class CameraPage3 extends StatefulWidget {
@@ -40,7 +42,7 @@ class _YoloVideo3State extends State<YoloVideo3> with WidgetsBindingObserver {
   CameraImage? cameraImage;
   bool isLoaded = false;
   bool isDetecting = false;
-  double confidenceThreshold = 0.4;
+  late final AppSettings _settings;
 
   List<ModelReading2> history = [];
 
@@ -55,6 +57,7 @@ class _YoloVideo3State extends State<YoloVideo3> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _settings = context.read<AppSettings>();
     //loadHistoryFromStorage(); // Load saved history
     loadHistory();
     init();
@@ -151,8 +154,8 @@ class _YoloVideo3State extends State<YoloVideo3> with WidgetsBindingObserver {
       await stopDetection();
     } else {
       await startDetection();
-      // Schedule automatic stop after 8 seconds
-      Timer(const Duration(seconds: 8), () async {
+      // Schedule automatic stop after the duration chosen in Settings.
+      Timer(Duration(seconds: _settings.scanDurationSeconds), () async {
         if (isDetecting) {
           await stopDetection();
         }

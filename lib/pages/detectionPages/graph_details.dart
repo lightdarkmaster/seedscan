@@ -1,5 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:seedscan2/pages/detectionPages/liveViabilityDetectionPage.dart';
 import 'package:seedscan2/theme/app_theme.dart';
 import 'package:seedscan2/widgets/app_ui.dart';
@@ -12,7 +12,8 @@ class ReadingDetailsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final total = reading.labelCounts.values.fold<int>(0, (sum, count) => sum + count);
+    final total =
+        reading.labelCounts.values.fold<int>(0, (sum, count) => sum + count);
 
     List<BarChartGroupData> createBarData() {
       final entries = reading.labelCounts.entries.toList();
@@ -25,7 +26,8 @@ class ReadingDetailsPage extends StatelessWidget {
               toY: entry.value.toDouble(),
               color: _colorForLabel(entry.key),
               width: 18,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(6)),
             ),
           ],
         );
@@ -41,7 +43,8 @@ class ReadingDetailsPage extends StatelessWidget {
           value: percentage,
           title: '${percentage.toStringAsFixed(1)}%',
           radius: 62,
-          titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+          titleStyle: const TextStyle(
+              fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
         );
       }).toList();
     }
@@ -62,7 +65,8 @@ class ReadingDetailsPage extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Expanded(
-                    child: Text('Scan details', style: theme.textTheme.titleLarge),
+                    child:
+                        Text('Scan details', style: theme.textTheme.titleLarge),
                   ),
                 ],
               ),
@@ -78,13 +82,16 @@ class ReadingDetailsPage extends StatelessWidget {
                       subtitle: 'Summary of the saved viability scan.',
                     ),
                     const SizedBox(height: 14),
-                    Text(reading.timestamp.toString(), style: theme.textTheme.bodyMedium),
+                    Text(reading.timestamp.toString(),
+                        style: theme.textTheme.bodyMedium),
                     const SizedBox(height: 14),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: entries
-                          .map((e) => InfoPill(label: '${e.key}: ${e.value}', color: _colorForLabel(e.key)))
+                          .map((e) => InfoPill(
+                              label: '${e.key}: ${e.value}',
+                              color: _colorForLabel(e.key)))
                           .toList(),
                     ),
                     const SizedBox(height: 16),
@@ -96,12 +103,14 @@ class ReadingDetailsPage extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.eco_rounded, color: AppColors.leafGreen),
+                          const Icon(Icons.eco_rounded,
+                              color: AppColors.leafGreen),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               'Estimated harvest: ${reading.calculateEstimatedHarvest()} corn pieces',
-                              style: theme.textTheme.titleMedium?.copyWith(color: AppColors.leafGreen),
+                              style: theme.textTheme.titleMedium
+                                  ?.copyWith(color: AppColors.leafGreen),
                             ),
                           ),
                         ],
@@ -127,18 +136,24 @@ class ReadingDetailsPage extends StatelessWidget {
                               BarChartData(
                                 alignment: BarChartAlignment.spaceAround,
                                 borderData: FlBorderData(show: false),
-                                gridData: const FlGridData(show: true, drawVerticalLine: false),
+                                gridData: const FlGridData(
+                                    show: true, drawVerticalLine: false),
                                 barGroups: createBarData(),
                                 titlesData: FlTitlesData(
-                                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                                  topTitles: const AxisTitles(
+                                      sideTitles:
+                                          SideTitles(showTitles: false)),
+                                  rightTitles: const AxisTitles(
+                                      sideTitles:
+                                          SideTitles(showTitles: false)),
                                   leftTitles: AxisTitles(
                                     sideTitles: SideTitles(
                                       showTitles: true,
                                       reservedSize: 36,
                                       getTitlesWidget: (value, meta) => Text(
                                         value.toInt().toString(),
-                                        style: theme.textTheme.bodyMedium?.copyWith(fontSize: 11),
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(fontSize: 11),
                                       ),
                                     ),
                                   ),
@@ -147,12 +162,16 @@ class ReadingDetailsPage extends StatelessWidget {
                                       showTitles: true,
                                       getTitlesWidget: (value, meta) {
                                         final index = value.toInt();
-                                        if (index < 0 || index >= entries.length) return const SizedBox.shrink();
+                                        if (index < 0 ||
+                                            index >= entries.length)
+                                          return const SizedBox.shrink();
                                         return Padding(
-                                          padding: const EdgeInsets.only(top: 8),
+                                          padding:
+                                              const EdgeInsets.only(top: 8),
                                           child: Text(
                                             entries[index].key,
-                                            style: theme.textTheme.bodyMedium?.copyWith(fontSize: 11),
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(fontSize: 11),
                                             textAlign: TextAlign.center,
                                           ),
                                         );
@@ -173,7 +192,8 @@ class ReadingDetailsPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Results distribution', style: theme.textTheme.titleMedium),
+                    Text('Results distribution',
+                        style: theme.textTheme.titleMedium),
                     const SizedBox(height: 14),
                     SizedBox(
                       height: 260,
